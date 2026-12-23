@@ -1,11 +1,12 @@
-const process = require('process');
-const cp = require('child_process');
-const path = require('path');
+import { env as _env } from 'process';
+import { execSync } from 'child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
-const generateExtensionDescription = require('./generate');
-const fs = require('fs');
-const temp = require('temp').track();
+import generateExtensionDescription from './generate.js';
 
+const DIRNAME = import.meta.dirname;
 const INPUT_IDENTIFIER = 'com.example.testing';
 const INPUT_NAME = 'Testing';
 const INPUT_CONTENT_TYPE = 'SN|Theme';
@@ -93,14 +94,14 @@ describe('Test extension description generation', () => {
 
 describe('Test action execution', () => {
   beforeAll(() => {
-    process.env['INPUT_IDENTIFIER'] = INPUT_IDENTIFIER;
-    process.env['INPUT_NAME'] = INPUT_NAME;
-    process.env['INPUT_CONTENT_TYPE'] = INPUT_CONTENT_TYPE;
-    process.env['INPUT_AREA'] = INPUT_AREA;
-    process.env['INPUT_VERSION'] = INPUT_VERSION;
-    process.env['INPUT_DESCRIPTION'] = INPUT_DESCRIPTION;
-    process.env['INPUT_URL'] = INPUT_URL;
-    process.env['INPUT_DOWNLOAD_URL'] = INPUT_DOWNLOAD_URL
+    _env['INPUT_IDENTIFIER'] = INPUT_IDENTIFIER;
+    _env['INPUT_NAME'] = INPUT_NAME;
+    _env['INPUT_CONTENT_TYPE'] = INPUT_CONTENT_TYPE;
+    _env['INPUT_AREA'] = INPUT_AREA;
+    _env['INPUT_VERSION'] = INPUT_VERSION;
+    _env['INPUT_DESCRIPTION'] = INPUT_DESCRIPTION;
+    _env['INPUT_URL'] = INPUT_URL;
+    _env['INPUT_DOWNLOAD_URL'] = INPUT_DOWNLOAD_URL
   });
 
   afterAll(() => {
@@ -115,39 +116,34 @@ describe('Test action execution', () => {
       'INPUT_DOWNLOAD_URL',
       'INPUT_OUTPUT_PATH',
     ].forEach(element => {
-      delete process.env[element];
+      delete _env[element];
     });
   });
 
   test('outputs extension description to STDOUT', () => {
-    const ip = path.join(__dirname, 'index.js');
+    const ip = join(DIRNAME, 'index.js');
     try {
-      cp.execSync(`node ${ip}`, { env: process.env, stdio: 'inherit'});
+      execSync(`node ${ip}`, { env: _env, stdio: 'inherit'});
     } catch (error) {
       console.error(error.message);      
     }
   });
 
-  test('outputs extension description to an output path', done => {
-    temp.open({ prefix: 'sn_extension_description_action', suffix: '.json' }, (err, info) => {
-      if (err) {
-        done(err);
-      }
+  test('outputs extension description to an output path', () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'sn_extension_description_action-'));
+    const outputPath = join(tempDir, 'output.json');
 
-      process.env['INPUT_OUTPUT_PATH'] = info.path;
-
-      const ip = path.join(__dirname, 'index.js');
-      cp.execSync(`node ${ip}`, { env: process.env,  stdio: 'inherit'});
-
-      fs.readFile(info.path, 'utf8', (err, data) => {
-        if (err) {
-          done(err);
-        }
-
-        expect(JSON.parse(data)).toEqual(EXPECTED_BASIC_EXTENSION_OUTPUT);
+    try {
+      const ip = join(DIRNAME, 'index.js');
+      execSync(`node ${ip}`, {
+        env: { ..._env, INPUT_OUTPUT_PATH: outputPath },
+        stdio: 'inherit',
       });
 
-      done();
-    });
+      const data = readFileSync(outputPath, 'utf8');
+      expect(JSON.parse(data)).toEqual(EXPECTED_BASIC_EXTENSION_OUTPUT);
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 });

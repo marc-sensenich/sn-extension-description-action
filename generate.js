@@ -61,4 +61,4 @@ let generateExtensionDescription = function ({
     return extensionDescription;
 }
 
-module.exports = generateExtensionDescription;
+export default generateExtensionDescription;
