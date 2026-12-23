@@ -1,5 +1,13 @@
 # Standard Notes Extension Description Generator Action
 
+## Archived
+
+This repository has been archived and is no longer actively maintained.
+
+The functionality provided by this GitHub Action has been replaced with a lightweight, repository-local script. This removes the need to maintain a separate GitHub Action for generating Standard Notes extension metadata and simplifies the release workflow.
+
+The original implementation remains available for reference, but new development and maintenance will take place in the consuming repositories.
+
 ## Usage
 
 Add the following step to your job when you need to generate your Standard Notes Extension Description
